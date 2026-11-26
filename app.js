@@ -5,7 +5,12 @@
   var e = document.getElementById('email'), v = document.getElementById('ville'), piege = document.getElementById('site');
   var ouvertLe = Date.now(), envois = 0;
   var source = '';
-  try { source = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40); } catch(_){}
+  try {
+    var params = new URLSearchParams(location.search);
+    // Depuis une page d'invitation (vibbes.fr/invite?code=…) : on note de quel ami vient l'inscription.
+    var codeAmi = (params.get('code') || '').replace(/[^a-zA-Z0-9]/g,'').slice(0,12).toUpperCase();
+    source = (params.get('src') || (codeAmi ? 'ami-' + codeAmi : '')).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
+  } catch(_){}
 
   function dire(txt, ok){ m.textContent = txt; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
   var OK = 'Inscription confirmée. Tu seras informé·e du lancement en avant-première.';
