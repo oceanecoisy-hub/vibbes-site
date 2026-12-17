@@ -1,0 +1,15 @@
+:root{--nuit:#1B1113;--creme:#F7F2EC;--gris:#B9ADA7;--orange:#E2724F;--peche:#F6C1A8;
+--titre:"Archivo","Arial Black",system-ui,sans-serif;--texte:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--nuit);color:var(--creme)}
+body{font-family:var(--texte);display:flex;flex-direction:column;min-height:100vh;-webkit-font-smoothing:antialiased}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px;
+background:radial-gradient(60% 45% at 50% 42%,rgba(226,114,79,.28),rgba(246,193,168,.06) 55%,transparent 75%)}
+.logo{font-family:var(--titre);font-stretch:125%;font-weight:900;font-size:clamp(56px,14vw,140px);line-height:1;letter-spacing:.01em}
+.logo .o{color:var(--orange)}
+.logo .miroir{display:inline-block;transform:scaleX(-1);margin-right:-.06em}
+.slogan{font-family:var(--titre);font-weight:800;font-size:clamp(22px,4vw,34px);margin:28px 0 6px}
+.bientot{color:var(--gris);font-size:17px;margin:0;letter-spacing:.2em;text-transform:uppercase}
+footer{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;padding:22px;font-size:14px;color:var(--gris)}
+footer a{color:var(--gris);text-decoration:none}
+footer a:hover{color:var(--creme)}
