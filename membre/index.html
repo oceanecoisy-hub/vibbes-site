@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B1113">
+<title>Vibbes · Ton espace</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+<!--
+  Espace membre du site vibbes.fr (2026-12-21, demandé par Océane), dans le style de la landing de Natan
+  (nuit prune, braise, Archivo élargi, lumière de coucher de soleil, grain). Le membre se connecte avec son
+  compte VIBBES (Google ou e-mail), voit les sorties de l'app et peut les rejoindre ; onglet « Boutique » :
+  Boosts moins chers que dans l'app. C'est la base qui décide (âge, genre, jauge, liste d'attente, paiement
+  obligatoire, personnes exclues). Paiement des places : fonction create-ticket-checkout (Stripe), le billet
+  n'est créé que par le webhook. Lien « #exemple » : sorties inventées, sans compte. ?sortie=<id> ouvre une sortie.
+  Règle Apple : l'app ne doit jamais renvoyer vers cette page pour acheter (pas de lien, pas de bouton).
+-->
+<style>
+:root{
+  --nuit:#1B1113;--nuit-2:#241619;--nuit-3:#30201F;
+  --creme:#F7F2EC;--creme-2:rgba(247,242,236,.78);--creme-3:rgba(247,242,236,.55);
+  --trait:rgba(247,242,236,.10);--trait-2:rgba(247,242,236,.2);
+  --orange:#E2724F;--orange-fonce:#C45A38;--peche:#F6C1A8;
+  --ok:#8BDDB0;--ok-bg:rgba(139,221,176,.13);--wait:#F2C46B;--wait-bg:rgba(242,196,107,.13);--err:#C62F2F;
+  --titre:"Archivo","Arial Black",system-ui,sans-serif;
+  --texte:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --pad:clamp(20px,4vw,48px);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--nuit);color:var(--creme)}
+body{font-family:var(--texte);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body.checking #login,body.checking #app{visibility:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+[hidden]{display:none!important}
+.t{font-family:var(--titre);font-stretch:125%;font-weight:900;letter-spacing:-.02em;line-height:.98;text-wrap:balance}
+.t em{font-style:normal;color:var(--orange)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 var(--pad)}
+.logo{display:inline-flex;align-items:baseline;font-family:var(--titre);font-stretch:125%;font-weight:900;font-size:24px;letter-spacing:.01em;color:inherit;text-decoration:none}
+.logo .o{color:var(--orange)}
+.logo .miroir{display:inline-block;transform:scaleX(-1);margin-right:-2px}
+
+/* Ambiance (reprise de la landing) */
+.lumiere{position:absolute;inset:-20%;z-index:-3;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 100%,rgba(226,114,79,.7),rgba(226,114,79,0) 70%),radial-gradient(45% 40% at 12% 8%,rgba(122,52,60,.7),rgba(122,52,60,0) 70%),radial-gradient(40% 40% at 92% 30%,rgba(246,193,168,.25),rgba(246,193,168,0) 70%);
+  animation:respire 14s ease-in-out infinite alternate}
+.lumiere.haut{inset:-40% -10% auto -10%;height:900px;background:radial-gradient(50% 45% at 70% 0%,rgba(226,114,79,.32),rgba(226,114,79,0) 70%),radial-gradient(40% 40% at 8% 10%,rgba(122,52,60,.55),rgba(122,52,60,0) 70%)}
+@keyframes respire{0%{transform:scale(1)}100%{transform:scale(1.1) translate3d(-2%,-3%,0)}}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.12;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.defile{position:absolute;inset:0;z-index:-2;display:flex;flex-direction:column;justify-content:center;gap:2vh;pointer-events:none;user-select:none}
+.rang{display:flex;width:max-content;white-space:nowrap;font-family:var(--titre);font-stretch:125%;font-weight:900;font-size:clamp(64px,11vw,180px);line-height:1;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.5px rgba(247,242,236,.09)}
+.rang span{padding-right:.5em}
+.rang.a{animation:gauche 70s linear infinite}
+.rang.b{animation:droite 80s linear infinite;-webkit-text-stroke-color:rgba(246,193,168,.13)}
+@keyframes gauche{to{transform:translate3d(-50%,0,0)}}
+@keyframes droite{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 24px;border-radius:999px;border:1.5px solid transparent;font-weight:700;font-size:16px;white-space:nowrap;text-decoration:none;transition:transform .2s ease,background .2s ease,border-color .2s ease,opacity .2s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-primary:hover{background:var(--orange-fonce)}
+.btn-dark{background:var(--creme);color:var(--nuit)}
+.btn-ghost{background:transparent;border-color:var(--trait-2);color:var(--creme)}
+.btn-ghost:hover{border-color:var(--creme-3)}
+.btn-block{width:100%}
+.btn i{font-size:19px}
+
+/* ---------- Connexion ---------- */
+#login{position:relative;min-height:100svh;overflow:hidden;isolation:isolate;display:flex;flex-direction:column}
+.top-simple{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:var(--pad)}
+.retour{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--peche);text-decoration:none;border:1.5px solid rgba(246,193,168,.35);border-radius:999px;padding:8px 16px}
+.retour:hover{border-color:var(--peche)}
+.accueil{position:relative;z-index:2;flex:1;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,6vw,90px);align-items:center;max-width:1200px;width:100%;margin:0 auto;padding:0 var(--pad) clamp(48px,8vh,96px)}
+.accueil h1{margin:0;font-size:clamp(44px,6.4vw,104px)}
+.accueil .chapo{margin:22px 0 0;font-size:18px;line-height:1.5;color:var(--creme-2);max-width:40ch}
+.puces{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
+.puces li{display:flex;gap:12px;align-items:center;color:var(--creme-2);font-size:15.5px}
+.puces i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;font-size:18px}
+.carte-co{background:rgba(27,17,19,.66);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border:1px solid var(--trait-2);border-radius:28px;padding:clamp(22px,3vw,32px)}
+.carte-co h2{margin:0 0 6px;font-size:28px}
+.carte-co .sub{margin:0 0 22px;color:var(--creme-3);font-size:14.5px}
+.g-btn{width:100%;height:56px;border-radius:14px;border:0;background:var(--creme);color:var(--nuit);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s ease}
+.g-btn:hover{transform:translateY(-1px)}
+.or{display:flex;align-items:center;gap:12px;color:var(--creme-3);font-size:13px;margin:18px 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--trait-2)}
+.field{display:grid;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;font-weight:600;color:var(--creme-3)}
+.field input{height:54px;padding:0 16px;background:var(--creme);color:var(--nuit);border:2px solid transparent;border-radius:14px;font-size:16px;outline:none}
+.field input:focus{border-color:var(--orange)}
+#login-btn{width:100%;height:56px;border-radius:14px;border:0;background:var(--orange);color:#fff;font-weight:700;font-size:16px;margin-top:4px;transition:background .2s ease}
+#login-btn:hover{background:var(--orange-fonce)}
+.err-text{color:#FF8A80;font-size:14px;min-height:20px;margin:8px 0 0}
+.fine{color:var(--creme-3);font-size:13.5px;margin:14px 0 0;line-height:1.6}
+.fine a{color:var(--peche);font-weight:600}
+
+/* ---------- En-tête de l'espace ---------- */
+header.top{position:sticky;top:0;z-index:20;background:rgba(27,17,19,.82);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--trait)}
+.top-row{display:flex;align-items:center;gap:18px;height:72px}
+nav.tabs{display:flex;gap:6px;margin-left:18px}
+.tab{border:0;background:transparent;height:42px;padding:0 16px;border-radius:999px;font-weight:600;font-size:15px;color:var(--creme-2);display:inline-flex;align-items:center;gap:8px;transition:background .2s ease,color .2s ease}
+.tab i{font-size:18px}
+.tab:hover{color:var(--creme)}
+.tab[aria-selected="true"]{background:var(--creme);color:var(--nuit)}
+.me{margin-left:auto;display:flex;align-items:center;gap:10px}
+.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--nuit-3);flex:none;border:2px solid var(--trait-2)}
+.me-name{font-weight:600;font-size:14.5px}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--trait-2);background:transparent;display:grid;place-items:center;color:var(--creme)}
+.icon-btn i{font-size:18px}
+.demo-banner{position:relative;z-index:21;background:var(--orange);color:#fff;font-size:13.5px;font-weight:600;text-align:center;padding:9px 16px}
+.demo-banner button{background:none;border:0;color:#fff;font-weight:800;text-decoration:underline;padding:0 4px}
+
+/* ---------- Sorties ---------- */
+#app{position:relative;isolation:isolate;min-height:100svh}
+main{padding:clamp(36px,5vw,64px) 0 90px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+.page-head h1{margin:0;font-size:clamp(36px,5vw,68px)}
+.page-head p{margin:10px 0 0;color:var(--creme-3);font-size:15.5px}
+.search{position:relative;flex:1;min-width:220px;max-width:380px}
+.search i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--creme-3);font-size:18px}
+.search input{width:100%;height:50px;border-radius:999px;border:1.5px solid var(--trait-2);background:rgba(247,242,236,.05);padding:0 18px 0 44px;outline:none;color:var(--creme)}
+.search input::placeholder{color:var(--creme-3)}
+.search input:focus{border-color:var(--orange)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--trait-2);background:transparent;height:40px;padding:0 16px;border-radius:999px;font-size:14.5px;font-weight:600;color:var(--creme-2);white-space:nowrap;transition:background .2s ease,border-color .2s ease,color .2s ease}
+.chip:hover{border-color:var(--creme-3);color:var(--creme)}
+.chip[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:10px}
+.card{background:var(--nuit-2);border:1px solid var(--trait);border-radius:24px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;color:var(--creme);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-4px);border-color:rgba(226,114,79,.5);box-shadow:0 20px 50px rgba(0,0,0,.35),0 0 0 1px rgba(226,114,79,.15)}
+.card-img{position:relative;aspect-ratio:16/11;background:var(--nuit-3) center/cover no-repeat}
+.card-img::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(to top,rgba(36,22,25,.7),rgba(36,22,25,0))}
+.badge{position:absolute;z-index:1;top:12px;left:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(27,17,19,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--creme);font-size:12.5px;font-weight:700;height:30px;padding:0 12px;border-radius:999px;white-space:nowrap}
+.badge.price{left:auto;right:12px;background:var(--creme);color:var(--nuit)}
+.badge.mine{background:var(--orange);color:#fff}
+.badge.pending{background:var(--wait);color:var(--nuit)}
+.card-body{padding:16px 18px 20px;display:grid;gap:7px}
+.card-when{color:var(--peche);font-weight:700;font-size:13.5px}
+.card-when::first-letter{text-transform:uppercase}
+.card-title{font-family:var(--titre);font-stretch:112%;font-weight:800;font-size:20px;line-height:1.15;letter-spacing:-.01em;margin:0}
+.card-meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--creme-3);font-size:14px}
+.card-meta span{display:inline-flex;align-items:center;gap:6px}
+.empty{border:1.5px dashed var(--trait-2);border-radius:24px;padding:48px 24px;text-align:center;color:var(--creme-2)}
+.empty i{font-size:36px;color:var(--orange);display:block;margin-bottom:12px}
+.empty h3{margin:0 0 6px;font-family:var(--titre);font-stretch:112%;font-weight:800;font-size:21px;color:var(--creme)}
+.skeleton{border-radius:24px;background:linear-gradient(90deg,#241619 25%,#2E1D20 37%,#241619 63%);background-size:400% 100%;animation:sk 1.3s ease infinite;aspect-ratio:16/15}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.section-title{font-family:var(--titre);font-stretch:118%;font-weight:900;font-size:24px;margin:40px 0 14px}
+
+/* ---------- Fiche d'une sortie ---------- */
+.sheet-wrap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px}
+.backdrop{position:absolute;inset:0;background:rgba(10,5,6,.7);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.sheet{position:relative;background:var(--nuit-2);border:1px solid var(--trait-2);border-radius:28px;width:min(660px,100%);max-height:calc(100svh - 48px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5);color:var(--creme)}
+.sheet-img{aspect-ratio:16/9;background:var(--nuit-3) center/cover no-repeat;position:relative}
+.sheet-img::after{content:"";position:absolute;inset:auto 0 0 0;height:50%;background:linear-gradient(to top,var(--nuit-2),rgba(36,22,25,0))}
+.sheet-close{position:absolute;z-index:1;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(27,17,19,.75);color:var(--creme);display:grid;place-items:center}
+.sheet-close i{font-size:18px}
+.sheet-body{padding:4px 26px 26px}
+.sheet h2{margin:6px 0 14px;font-family:var(--titre);font-stretch:118%;font-weight:900;font-size:clamp(28px,4vw,36px);line-height:1.02;letter-spacing:-.02em}
+.facts{display:grid;gap:11px;margin:16px 0 18px}
+.fact{display:flex;gap:12px;align-items:flex-start;color:var(--creme-2)}
+.fact i{flex:none;font-size:20px;color:var(--orange);margin-top:2px}
+.fact b{color:var(--creme);font-weight:700}
+.fact small{color:var(--creme-3)}
+.desc{white-space:pre-line;color:var(--creme-2);margin:0 0 18px}
+.org{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--trait);border-radius:16px;margin-bottom:18px;background:rgba(247,242,236,.03)}
+.org .avatar{width:44px;height:44px}
+.org small{display:block;color:var(--creme-3);font-size:13px}
+.verified{color:#6FA8FF;font-size:16px;vertical-align:-2px}
+.price-box{background:rgba(226,114,79,.1);border:1px solid rgba(226,114,79,.28);border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:15px}
+.price-line{display:flex;justify-content:space-between;gap:12px;padding:3px 0;color:var(--creme-2)}
+.price-line.total{border-top:1px solid rgba(226,114,79,.28);margin-top:6px;padding-top:10px;font-weight:800;color:var(--creme)}
+.price-note{color:var(--creme-3);font-size:13.5px;margin:8px 0 0;white-space:pre-line}
+.status{display:flex;align-items:center;gap:10px;border-radius:16px;padding:13px 15px;margin-bottom:12px;font-weight:600}
+.status.ok{background:var(--ok-bg);color:var(--ok)}
+.status.wait{background:var(--wait-bg);color:var(--wait)}
+.status i{font-size:21px;flex:none}
+.confirm{border:1px solid var(--trait-2);border-radius:16px;padding:16px;margin-top:10px;background:rgba(247,242,236,.03)}
+.confirm p{margin:0 0 14px;color:var(--creme-2);font-size:14.5px}
+.confirm b{color:var(--creme)}
+.confirm .row{display:flex;gap:10px}
+.confirm .row .btn{flex:1}
+.sheet-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.mini{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--trait-2);background:transparent;color:var(--creme);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+.mini:hover{border-color:var(--creme-3)}
+.mini i{font-size:18px;color:var(--peche)}
+.app-hint{display:flex;gap:10px;align-items:center;color:var(--creme-3);font-size:13.5px;margin-top:16px}
+
+/* ---------- Boutique ---------- */
+.draft{display:flex;gap:10px;align-items:flex-start;background:var(--wait-bg);color:var(--wait);border-radius:16px;padding:13px 16px;font-size:14.5px;margin-bottom:28px}
+.draft b{color:#FFD889}
+.draft i{font-size:20px;flex:none;margin-top:1px}
+.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.pack{background:var(--nuit-2);border:1px solid var(--trait);border-radius:28px;padding:28px 26px 26px;display:flex;flex-direction:column;gap:10px;position:relative}
+.pack.best{border:1.5px solid var(--orange);box-shadow:0 0 0 6px rgba(226,114,79,.08),0 24px 60px rgba(226,114,79,.15)}
+.pack .tag{position:absolute;top:-13px;left:24px;background:var(--orange);color:#fff;font-size:12.5px;font-weight:800;height:26px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center}
+.pack-count{font-family:var(--titre);font-stretch:125%;font-weight:900;font-size:64px;line-height:.9;letter-spacing:-.03em}
+.pack-count small{font-size:18px;font-weight:800;letter-spacing:0;margin-left:6px;color:var(--peche)}
+.pack-price{font-size:24px;font-weight:800;margin-top:6px}
+.pack-unit{color:var(--creme-3);font-size:14px}
+.pack-save{display:inline-flex;align-self:flex-start;background:var(--ok-bg);color:var(--ok);font-weight:700;font-size:13px;border-radius:999px;padding:4px 11px}
+.pack .btn{margin-top:14px}
+.pack .btn-dark:disabled{background:rgba(247,242,236,.12);color:var(--creme-3);opacity:1}
+.pack .btn-primary:disabled{opacity:.55}
+.howto{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:36px}
+.howto div{border-top:1px solid var(--trait-2);padding-top:16px;color:var(--creme-3);font-size:14.5px}
+.howto b{display:block;color:var(--creme);font-family:var(--titre);font-stretch:112%;font-weight:800;font-size:17px;margin-bottom:4px}
+
+/* ---------- Divers ---------- */
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:80;background:var(--creme);color:var(--nuit);border-radius:16px;padding:13px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,.4);max-width:calc(100% - 32px);font-size:15px;font-weight:600}
+.toast.err{background:var(--err);color:#fff}
+.toast i{font-size:20px;color:var(--orange)}
+.toast.err i{color:#fff}
+footer.foot{border-top:1px solid var(--trait);color:var(--creme-3);font-size:14px}
+footer.foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:26px;padding-bottom:40px}
+footer.foot a{text-decoration:none}
+footer.foot a:hover{color:var(--creme)}
+footer.foot nav{display:flex;gap:18px;flex-wrap:wrap}
+@media (max-width:980px){
+  .grid,.packs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .accueil{grid-template-columns:1fr;gap:32px;padding-top:8px}
+  .me-name{display:none}
+  .tab{padding:0 12px}
+}
+@media (max-width:680px){
+  .grid,.packs,.howto{grid-template-columns:1fr}
+  .top-row{height:62px}
+  header.top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--nuit)}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:rgba(36,22,25,.98);border-top:1px solid var(--trait-2);justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:30}
+  .tab{flex-direction:column;gap:2px;height:auto;padding:7px 14px;font-size:12px;border-radius:14px}
+  .tab[aria-selected="true"]{background:rgba(226,114,79,.16);color:var(--orange)}
+  main{padding-bottom:120px}
+  .sheet-wrap{padding:0;place-items:end center}
+  .sheet{border-radius:28px 28px 0 0;max-height:92svh;width:100%;border-bottom:0}
+  .toast{bottom:90px}
+  .accueil h1{font-size:clamp(40px,12vw,64px)}
+  .retour span{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="checking">
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ================= Connexion ================= -->
+<section id="login" hidden>
+  <div class="lumiere" aria-hidden="true"></div>
+  <div class="defile" aria-hidden="true">
+    <div class="rang a"><span>un café · un padel · un rooftop · un footing · une expo ·</span><span>un café · un padel · un rooftop · un footing · une expo ·</span></div>
+    <div class="rang b"><span>un verre · un concert · une rando · un resto · un afterwork ·</span><span>un verre · un concert · une rando · un resto · un afterwork ·</span></div>
+  </div>
+  <div class="top-simple">
+    <a class="logo" href="/" aria-label="Vibbes, retour au site">VI<span class="o miroir">B</span><span class="o">B</span>ES<span class="o">.</span></a>
+    <a class="retour" href="/"><i class="ph ph-arrow-left" aria-hidden="true"></i><span>Retour au site</span></a>
+  </div>
+  <div class="accueil">
+    <div>
+      <h1 class="t">Ton espace <em>Vibbes.</em></h1>
+      <p class="chapo">Connecte-toi avec ton compte Vibbes pour voir les sorties autour de toi, les rejoindre et prendre des Boosts moins chers.</p>
+      <ul class="puces">
+        <li><i class="ph ph-calendar-check" aria-hidden="true"></i><span>Les mêmes sorties que dans l'appli, et ta place apparaît aussitôt sur ton téléphone.</span></li>
+        <li><i class="ph ph-ticket" aria-hidden="true"></i><span>Paiement sécurisé pour les sorties payantes. Ton billet t'attend dans l'appli.</span></li>
+        <li><i class="ph ph-lightning" aria-hidden="true"></i><span>La boutique : des packs de Boosts à prix web.</span></li>
+      </ul>
+    </div>
+    <div class="carte-co">
+      <h2 class="t">Connexion</h2>
+      <p class="sub">Utilise le même compte que dans l'appli.</p>
+      <button class="g-btn" id="google-btn" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Continuer avec Google
+      </button>
+      <div class="or">ou avec ton e-mail</div>
+      <form id="login-form" novalidate>
+        <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="Ton e-mail"></div>
+        <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Ton mot de passe"></div>
+        <button id="login-btn" type="submit">Se connecter</button>
+        <p class="err-text" id="login-error" role="alert"></p>
+      </form>
+      <p class="fine">Pas encore de compte ? <a href="/#haut">Rejoins la liste d'attente</a> : l'inscription se fera dans l'appli.<br><a href="#exemple" id="demo-btn">Voir un exemple sans compte</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Espace membre ================= -->
+<div id="app" hidden>
+  <div class="lumiere haut" aria-hidden="true"></div>
+  <div class="demo-banner" id="demo-banner" hidden>Exemple avec des sorties inventées : rien n'est enregistré. <button type="button" data-logout>Quitter l'exemple</button></div>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="logo" href="/" aria-label="Vibbes, retour au site">VI<span class="o miroir">B</span><span class="o">B</span>ES<span class="o">.</span></a>
+      <nav class="tabs" role="tablist" aria-label="Ton espace">
+        <button class="tab" role="tab" data-tab="sorties" aria-selected="true"><i class="ph ph-compass" aria-hidden="true"></i>Sorties</button>
+        <button class="tab" role="tab" data-tab="mes" aria-selected="false"><i class="ph ph-calendar-check" aria-hidden="true"></i>Mes sorties</button>
+        <button class="tab" role="tab" data-tab="boutique" aria-selected="false"><i class="ph ph-lightning" aria-hidden="true"></i>Boutique</button>
+      </nav>
+      <div class="me">
+        <img class="avatar" id="me-avatar" alt="">
+        <span class="me-name" id="me-name"></span>
+        <button class="icon-btn" type="button" data-logout title="Se déconnecter" aria-label="Se déconnecter"><i class="ph ph-sign-out" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="tab-sorties">
+      <div class="page-head">
+        <div>
+          <h1 class="t">Les sorties <em>à venir.</em></h1>
+          <p id="sorties-count">&nbsp;</p>
+        </div>
+        <label class="search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input id="q" type="search" placeholder="Rechercher une sortie, un lieu…" aria-label="Rechercher une sortie"></label>
+      </div>
+      <div class="chips" id="when-chips" role="group" aria-label="Quand"></div>
+      <div class="chips" id="city-chips" role="group" aria-label="Ville"></div>
+      <div class="chips" id="cat-chips" role="group" aria-label="Catégorie"></div>
+      <div class="grid" id="events-grid"></div>
+    </section>
+
+    <section id="tab-mes" hidden>
+      <div class="page-head"><div><h1 class="t">Mes <em>sorties.</em></h1><p>Celles où tu as une place, une demande en cours, ou que tu organises.</p></div></div>
+      <div id="mes-list"></div>
+    </section>
+
+    <section id="tab-boutique" hidden>
+      <div class="page-head"><div><h1 class="t">La <em>boutique.</em></h1><p>Des Boosts moins chers que dans l'appli, ajoutés directement à ton compte.</p></div></div>
+      <div class="draft"><i class="ph-fill ph-info" aria-hidden="true"></i><span><b>Brouillon :</b> packs et prix proposés, à valider par Océane et Natan. Le paiement n'est pas encore branché.</span></div>
+      <div class="packs" id="packs"></div>
+      <div class="howto">
+        <div><b>1. Choisis ton pack</b>Plus le pack est gros, moins le Boost coûte cher.</div>
+        <div><b>2. Paie en sécurité</b>Le paiement est fait par Stripe. Vibbes ne voit jamais ta carte.</div>
+        <div><b>3. Utilise-les dans l'appli</b>Tes Boosts apparaissent aussitôt dans l'appli, sur ton compte.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot"><div class="wrap"><span>© Vibbes · Ton espace</span><nav><a href="/">Le site</a><a href="/confidentialite.html">Confidentialité</a><a href="/mentions-legales.html">Mentions légales</a><a href="mailto:contact@vibbes.fr">contact@vibbes.fr</a></nav></div></footer>
+</div>
+
+<!-- Fiche d'une sortie -->
+<div class="sheet-wrap" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="backdrop" data-close></div>
+  <div class="sheet" id="sheet-inner"></div>
+</div>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+const SUPABASE_URL = 'https://zbnaaojyjcjmvmjlfzxj.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpibmFhb2p5amNqbXZtamxmenhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1NDMyNzcsImV4cCI6MjEwNzExOTI3N30.SDZTYSOrdXLj-qUPigpNHcaDUzbATWCNtovRMewfio8';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ---------- Petits outils ----------
+const el = (id) => document.getElementById(id);
+const esc = (s) => (s == null ? '' : String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+const euros = (c) => { const v = (Number(c) || 0) / 100; return (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' €'; };
+const TZ = 'Europe/Paris';
+const fmtDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ });
+const fmtLongDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
+const fmtTime = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+const hm = (d) => { const p = Object.fromEntries(fmtTime.formatToParts(d).map((x) => [x.type, x.value])); const h = String(Number(p.hour)); return p.minute === '00' ? `${h} h` : `${h} h ${p.minute}`; };
+function whenText(ev, long) {
+  if (!ev.starts_at) return 'Date à confirmer';
+  const s = new Date(ev.starts_at);
+  const day = (long ? fmtLongDay : fmtDay).format(s).replace(/\./g, '');
+  const end = ev.ends_at ? new Date(ev.ends_at) : null;
+  return `${day} · ${hm(s)}${end && long ? ` – ${hm(end)}` : ''}`;
+}
+const catLabel = (c) => (c || '').replace(/^\S+\s/, '');
+const FALLBACK_IMG = 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=80&w=900';
+const FALLBACK_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FFE3D3"/><circle cx="20" cy="16" r="7" fill="#F0704E"/><path d="M6 36c2-7 8-10 14-10s12 3 14 10" fill="#F0704E"/></svg>');
+
+function toast(msg, isErr) {
+  const t = el('toast');
+  t.className = 'toast' + (isErr ? ' err' : '');
+  t.innerHTML = `<i class="ph ${isErr ? 'ph-warning' : 'ph-check-circle'}" aria-hidden="true"></i>${esc(msg)}`;
+  t.hidden = false; clearTimeout(toast.tm); toast.tm = setTimeout(() => { t.hidden = true; }, isErr ? 5000 : 3000);
+}
+function show(which) { el('login').hidden = which !== 'login'; el('app').hidden = which !== 'app'; document.body.classList.remove('checking'); }
+
+// Messages de la base, en français (mêmes que dans l'appli).
+const ERR = {
+  age_below_minimum: "Tu n'as pas l'âge minimum requis pour cette sortie.",
+  age_above_maximum: "Tu dépasses l'âge maximum autorisé pour cette sortie.",
+  age_required_for_this_event: 'Renseigne ton âge dans ton profil (dans l’appli) pour participer à cette sortie.',
+  gender_restriction_not_met: "Cette sortie n'est pas ouverte à tout le monde.",
+  event_blocked: "Cette sortie a été annulée.",
+  event_not_found: "Cette sortie n'existe plus.",
+  paid_event_requires_checkout: 'Cette sortie est payante : passe par le paiement.',
+  deposit_requires_checkout: 'Cette sortie demande une petite caution : passe par le paiement.',
+  paid_participation_use_cancel: 'Cette place a été payée : utilise « Annuler ma place ».',
+  already_cancelled: 'Cette place est déjà annulée.',
+  participation_not_found: "Tu n'as pas de place pour cette sortie.",
+  duplicate: 'Tu as déjà une place ou une demande pour cette sortie.',
+};
+const errText = (e) => { const m = (e && (e.message || e.error || e)) + ''; const k = Object.keys(ERR).find((x) => m.includes(x)); return k ? ERR[k] : 'Ça n’a pas marché : ' + m; };
+
+// ---------- État ----------
+let demoMode = false;
+let me = null;              // { id, name, avatar }
+let events = [];            // sorties à venir
+let mine = [];              // mes sorties (à venir + 30 derniers jours)
+let money = new Map();      // event_id -> place payée (my_event_money)
+const filters = { when: 'all', city: 'all', cat: 'all', q: '' };
+let openId = null;          // sortie ouverte dans la fiche
+let pending = null;         // action en attente de confirmation : 'join' | 'leave'
+
+const EVENT_COLS = 'id, title, description, image, category, tag, city, venue_name, starts_at, ends_at, price_cents, deposit_enabled, deposit_cents, access_type, max_attendees, min_age, max_age, gender_restriction, is_now, is_blocked, is_official, organizer_id, refund_policy, organizer:profiles!events_organizer_id_fkey(name, organizer_name, images, is_verified), event_participants(user_id, status)';
+
+// Place du membre dans une sortie : creator | joined | pending | waitlisted | null
+function myStatus(ev) {
+  if (!me) return null;
+  if (ev.organizer_id === me.id) return 'creator';
+  const p = (ev.event_participants || []).find((x) => x.user_id === me.id);
+  if (!p || ['cancelled', 'refused', 'declined'].includes(p.status)) return null;
+  return p.status === 'confirmed' ? 'joined' : p.status === 'waitlisted' ? 'waitlisted' : 'pending';
+}
+const confirmedCount = (ev) => (ev.event_participants || []).filter((p) => p.status === 'confirmed').length;
+const needsCheckout = (ev) => (ev.price_cents || 0) > 0 || !!ev.deposit_enabled;
+const isFull = (ev) => ev.max_attendees && confirmedCount(ev) >= ev.max_attendees;
+const orgName = (ev) => ev.organizer?.organizer_name || ev.organizer?.name || 'Membre Vibbes';
+
+// ---------- Connexion ----------
+el('google-btn').addEventListener('click', async () => {
+  el('login-error').textContent = '';
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + location.search } }); // garde ?sortie=… après Google
+  if (error) el('login-error').textContent = 'Connexion Google impossible : ' + error.message;
+});
+el('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = el('email').value.trim(); const password = el('password').value;
+  el('login-error').textContent = '';
+  if (!email || !password) { el('login-error').textContent = 'Renseigne ton e-mail et ton mot de passe.'; return; }
+  el('login-btn').disabled = true; el('login-btn').textContent = 'Connexion…';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  el('login-btn').disabled = false; el('login-btn').textContent = 'Se connecter';
+  if (error) { el('login-error').textContent = error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect. Si tu te connectes avec Google dans l’appli, utilise le bouton Google.' : 'Connexion impossible : ' + error.message; return; }
+  startOnce();
+});
+document.querySelectorAll('[data-logout]').forEach((b) => b.addEventListener('click', async () => {
+  if (demoMode) { demoMode = false; el('demo-banner').hidden = true; history.replaceState(null, '', location.pathname); show('login'); return; }
+  await sb.auth.signOut(); me = null; show('login');
+}));
+el('demo-btn').addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', '#exemple'); startDemo(); });
+
+// ---------- Onglets ----------
+function setTab(tab) {
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === tab)));
+  ['sorties', 'mes', 'boutique'].forEach((k) => { el('tab-' + k).hidden = k !== tab; });
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => setTab(t.dataset.tab)));
+
+// ---------- Chargement ----------
+async function loadAll() {
+  const since = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+  const since30 = new Date(Date.now() - 30 * 86400 * 1000).toISOString();
+  const [upcoming, myParts, myMoney] = await Promise.all([
+    sb.from('events').select(EVENT_COLS).gte('starts_at', since).not('is_blocked', 'is', true).not('is_now', 'is', true).order('starts_at', { ascending: true }).limit(300),
+    sb.from('event_participants').select('event_id').eq('user_id', me.id),
+    sb.rpc('my_event_money'),
+  ]);
+  if (upcoming.error) { toast('Impossible de charger les sorties : ' + upcoming.error.message, true); events = []; }
+  else events = upcoming.data || [];
+  money = new Map(((myMoney && myMoney.data) || []).map((m) => [m.event_id, m]));
+  const ids = [...new Set(((myParts && myParts.data) || []).map((r) => r.event_id))];
+  const mineReq = await sb.from('events').select(EVENT_COLS).gte('starts_at', since30)
+    .or(`organizer_id.eq.${me.id}${ids.length ? `,id.in.(${ids.join(',')})` : ''}`).order('starts_at', { ascending: true });
+  mine = (mineReq.data || []).filter((ev) => myStatus(ev));
+}
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { show('login'); return; }
+  const uid = session.user.id;
+  const { data: prof } = await sb.from('profiles').select('id, name, images').eq('id', uid).maybeSingle();
+  if (!prof) {
+    show('login');
+    el('login-error').textContent = 'Ce compte n’a pas encore de profil VIBBES. Termine ton inscription dans l’appli, puis reviens ici.';
+    await sb.auth.signOut();
+    return;
+  }
+  me = { id: uid, name: (prof.name || '').split(' ')[0] || 'Toi', avatar: (prof.images && prof.images[0]) || FALLBACK_AVATAR };
+  paintMe();
+  show('app');
+  el('events-grid').innerHTML = '<div class="skeleton"></div>'.repeat(6);
+  await loadAll();
+  renderAll();
+  handleReturnFromPayment();
+}
+
+function paintMe() { el('me-name').textContent = me.name; el('me-avatar').src = me.avatar; }
+
+// Retour de Stripe : ?paiement=ok&sortie=… (le billet est créé par le serveur quelques secondes après).
+async function handleReturnFromPayment() {
+  const p = new URLSearchParams(location.search);
+  const status = p.get('paiement'); const id = p.get('sortie');
+  if (!status) { openFromLink(); return; }
+  history.replaceState(null, '', location.pathname);
+  if (status === 'ok') {
+    toast('Paiement reçu 🎉 Ta place arrive dans quelques secondes.');
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      await loadAll(); renderAll();
+      const ev = events.find((x) => x.id === id) || mine.find((x) => x.id === id);
+      if (ev && myStatus(ev)) { openSheet(id); break; }
+    }
+  } else {
+    toast('Paiement annulé : rien n’a été prélevé.');
+    if (id) openSheet(id);
+  }
+}
+
+// Lien direct : ?sortie=<id> ouvre la fiche (lien de partage d'une sortie), ?onglet=mes|boutique ouvre l'onglet.
+function openFromLink() {
+  const p = new URLSearchParams(location.search);
+  const tab = p.get('onglet');
+  if (['sorties', 'mes', 'boutique'].includes(tab)) setTab(tab);
+  const id = p.get('sortie');
+  if (id && findEvent(id)) openSheet(id);
+  else if (id) toast('Cette sortie n’est plus disponible.', true);
+}
+
+// ---------- Affichage des sorties ----------
+function inWhen(ev) {
+  if (filters.when === 'all' || !ev.starts_at) return true;
+  const d = new Date(ev.starts_at); const now = new Date();
+  const dayKey = (x) => x.toLocaleDateString('fr-CA', { timeZone: TZ });
+  if (filters.when === 'today') return dayKey(d) === dayKey(now);
+  if (filters.when === 'week') return d - now < 7 * 86400000;
+  if (filters.when === 'weekend') {
+    // Vendredi soir, samedi ou dimanche (heure de Paris), dans les 7 prochains jours.
+    const local = new Date(d.toLocaleString('en-US', { timeZone: TZ }));
+    const day = local.getDay();
+    return ((day === 5 && local.getHours() >= 18) || day === 6 || day === 0) && d - now < 7 * 86400000;
+  }
+  return true;
+}
+function filtered() {
+  const q = filters.q.trim().toLowerCase();
+  return events.filter((ev) => inWhen(ev)
+    && (filters.city === 'all' || (ev.city || '') === filters.city)
+    && (filters.cat === 'all' || (ev.category || '') === filters.cat)
+    && (!q || [ev.title, ev.venue_name, ev.city, ev.category, orgName(ev)].join(' ').toLowerCase().includes(q)));
+}
+function chipRow(id, items, key) {
+  el(id).innerHTML = items.map(([val, label]) => `<button type="button" class="chip" data-key="${key}" data-val="${esc(val)}" aria-pressed="${filters[key] === val}">${esc(label)}</button>`).join('');
+}
+function renderChips() {
+  chipRow('when-chips', [['all', 'Quand tu veux'], ['today', "Aujourd'hui"], ['weekend', 'Ce week-end'], ['week', '7 prochains jours']], 'when');
+  const cities = [...new Set(events.map((e) => e.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  el('city-chips').hidden = cities.length < 2;
+  chipRow('city-chips', [['all', 'Toutes les villes'], ...cities.map((c) => [c, c])], 'city');
+  const cats = [...new Set(events.map((e) => e.category).filter(Boolean))];
+  el('cat-chips').hidden = cats.length < 2;
+  chipRow('cat-chips', [['all', 'Tout'], ...cats.map((c) => [c, c])], 'cat');
+}
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  filters[c.dataset.key] = c.dataset.val; renderChips(); renderGrid();
+});
+el('q').addEventListener('input', (e) => { filters.q = e.target.value; renderGrid(); });
+
+function cardHtml(ev) {
+  const st = myStatus(ev);
+  const price = (ev.price_cents || 0) > 0 ? euros(ev.price_cents) : 'Gratuit';
+  const left = ev.max_attendees ? Math.max(0, ev.max_attendees - confirmedCount(ev)) : null;
+  const badge = st === 'joined' ? '<span class="badge mine"><i class="ph-fill ph-check-circle"></i>Tu y vas</span>'
+    : st === 'creator' ? '<span class="badge mine"><i class="ph-fill ph-crown-simple"></i>Ta sortie</span>'
+    : st === 'pending' ? '<span class="badge pending"><i class="ph-fill ph-hourglass"></i>Demande envoyée</span>'
+    : st === 'waitlisted' ? '<span class="badge pending"><i class="ph-fill ph-list-numbers"></i>Liste d’attente</span>'
+    : ev.category ? `<span class="badge">${esc(ev.category)}</span>` : '';
+  return `<button type="button" class="card" data-open="${ev.id}">
+    <div class="card-img" style="background-image:url('${esc(ev.image || FALLBACK_IMG)}')">${badge}<span class="badge price">${esc(price)}</span></div>
+    <div class="card-body">
+      <div class="card-when">${esc(whenText(ev))}</div>
+      <h3 class="card-title">${esc(ev.title)}</h3>
+      <div class="card-meta">
+        <span><i class="ph ph-map-pin"></i>${esc([ev.venue_name, ev.city].filter(Boolean).join(' · ') || 'Lieu à confirmer')}</span>
+        <span><i class="ph ph-users-three"></i>${confirmedCount(ev)}${ev.max_attendees ? ' / ' + ev.max_attendees : ''}${left === 0 ? ' · complet' : ''}</span>
+      </div>
+    </div>
+  </button>`;
+}
+function renderGrid() {
+  const list = filtered();
+  el('sorties-count').textContent = events.length ? `${list.length} sortie${list.length > 1 ? 's' : ''}${list.length !== events.length ? ' sur ' + events.length : ''}` : '';
+  el('events-grid').innerHTML = list.length ? list.map(cardHtml).join('')
+    : `<div class="empty" style="grid-column:1/-1"><i class="ph ph-moon-stars"></i><h3>${events.length ? 'Aucune sortie avec ces filtres' : 'Pas encore de sortie à venir'}</h3>${events.length ? 'Essaie une autre ville ou une autre date.' : 'Les prochaines sorties publiées dans l’appli apparaîtront ici.'}</div>`;
+}
+function renderMine() {
+  const now = Date.now();
+  const up = mine.filter((ev) => !ev.starts_at || new Date(ev.starts_at) >= now - 3 * 3600e3);
+  const past = mine.filter((ev) => ev.starts_at && new Date(ev.starts_at) < now - 3 * 3600e3).reverse();
+  if (!mine.length) {
+    el('mes-list').innerHTML = '<div class="empty"><i class="ph ph-calendar-plus"></i><h3>Aucune sortie pour l’instant</h3>Rejoins une sortie depuis l’onglet Sorties : elle apparaîtra ici et dans l’appli.</div>';
+    return;
+  }
+  el('mes-list').innerHTML = (up.length ? `<div class="grid">${up.map(cardHtml).join('')}</div>` : '<div class="empty"><i class="ph ph-calendar-plus"></i><h3>Rien de prévu</h3>Va voir l’onglet Sorties.</div>')
+    + (past.length ? `<h2 class="section-title">Ces 30 derniers jours</h2><div class="grid">${past.map(cardHtml).join('')}</div>` : '');
+}
+function renderAll() { renderChips(); renderGrid(); renderMine(); renderPacks(); }
+document.addEventListener('click', (e) => { const c = e.target.closest('[data-open]'); if (c) openSheet(c.dataset.open); });
+
+// ---------- Fiche d'une sortie ----------
+const findEvent = (id) => events.find((x) => x.id === id) || mine.find((x) => x.id === id);
+let quoteCache = new Map();
+
+async function openSheet(id) {
+  const ev = findEvent(id); if (!ev) return;
+  openId = id; pending = null;
+  el('sheet').hidden = false; document.body.style.overflow = 'hidden';
+  renderSheet();
+  if (needsCheckout(ev) && !quoteCache.has(id) && !demoMode) {
+    const { data } = await sb.rpc('ticket_quote', { p_event_id: id });
+    if (data) { quoteCache.set(id, data); if (openId === id) renderSheet(); }
+  }
+  if (!demoMode && myStatus(ev) !== 'creator') sb.rpc('track_event_view', { p_event_id: id });
+}
+function closeSheet() { el('sheet').hidden = true; document.body.style.overflow = ''; openId = null; pending = null; }
+el('sheet').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeSheet(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el('sheet').hidden) closeSheet(); });
+
+function priceBox(ev) {
+  if (!needsCheckout(ev)) return '';
+  const q = quoteCache.get(ev.id) || (demoMode ? demoQuote(ev) : null);
+  if (!q) return '<div class="price-box">Calcul du prix…</div>';
+  const line = (l, v) => `<div class="price-line"><span>${l}</span><span>${v}</span></div>`;
+  const h = q.free_cancel_hours ?? 24;
+  const notes = [`Annulation gratuite jusqu'à ${h} h avant le début${q.refund_service_fee_on_cancel ? '' : ' (hors frais de service)'}.`];
+  if (q.deposit_cents > 0) notes.push(`Caution de ${euros(q.deposit_cents)} rendue automatiquement si tu viens.`);
+  if (q.requires_approval) notes.push(`L'argent est seulement bloqué : il n'est prélevé que si l'organisateur t'accepte.`);
+  if (q.refund_policy) notes.push(q.refund_policy);
+  return `<div class="price-box">
+    ${q.ticket_cents > 0 ? line('Billet', euros(q.ticket_cents)) : ''}
+    ${q.service_fee_cents > 0 ? line('Frais de service', euros(q.service_fee_cents)) : ''}
+    ${q.deposit_cents > 0 ? line('Caution (rendue si tu viens)', euros(q.deposit_cents)) : ''}
+    <div class="price-line total"><span>Total</span><span>${euros(q.total_cents)}</span></div>
+    <p class="price-note">${esc(notes.join('\n'))}</p>
+  </div>`;
+}
+
+function actionHtml(ev) {
+  const st = myStatus(ev);
+  const paid = money.get(ev.id);
+  const q = quoteCache.get(ev.id) || (demoMode ? demoQuote(ev) : null);
+  if (st === 'creator') return `<div class="status ok"><i class="ph-fill ph-crown-simple"></i>C'est ta sortie. Gère-la depuis l'appli (participants, pointage, billets).</div>`;
+  if (ev.starts_at && new Date(ev.starts_at) < Date.now() - 3 * 3600e3) return `<div class="status wait"><i class="ph-fill ph-clock-counter-clockwise"></i>Cette sortie est passée.</div>`;
+  if (st) {
+    const box = st === 'joined' ? `<div class="status ok"><i class="ph-fill ph-check-circle"></i>Tu y vas !${paid ? ' Ton billet est dans l’appli, dans la fiche de la sortie.' : ''}</div>`
+      : st === 'pending' ? `<div class="status wait"><i class="ph-fill ph-hourglass"></i>Demande envoyée : l'organisateur va te répondre.${paid && paid.payment_status === 'authorized' ? ' L’argent est seulement bloqué.' : ''}</div>`
+      : `<div class="status wait"><i class="ph-fill ph-list-numbers"></i>Tu es sur liste d'attente : si une place se libère, tu passes automatiquement.</div>`;
+    if (pending === 'leave') {
+      const msg = paid ? (paid.payment_status === 'authorized' ? "Rien n'a encore été prélevé : l'argent bloqué sera relâché." : 'Le remboursement suit les règles d’annulation de la sortie.') : 'Ta place sera libérée pour quelqu’un d’autre.';
+      return box + `<div class="confirm"><p><b>Annuler ta place ?</b> ${esc(msg)}</p><div class="row"><button class="btn btn-ghost" data-act="keep">Garder ma place</button><button class="btn btn-dark" data-act="leave-ok">Annuler ma place</button></div></div>`;
+    }
+    return box + `<button class="btn btn-ghost btn-block" data-act="leave">${st === 'joined' ? 'Annuler ma place' : st === 'pending' ? 'Retirer ma demande' : "Quitter la liste d'attente"}</button>`;
+  }
+  const approval = ev.access_type === 'approval';
+  const total = q ? q.total_cents : (ev.price_cents || 0) + (ev.deposit_enabled ? (ev.deposit_cents || 0) : 0);
+  const label = needsCheckout(ev)
+    ? (approval ? `Candidater · bloquer ${euros(total)}` : `Réserver ma place · ${euros(total)}`)
+    : (approval ? 'Demander à venir' : isFull(ev) ? "Rejoindre la liste d'attente" : 'Je viens !');
+  if (pending === 'join') {
+    const msg = needsCheckout(ev) ? 'Tu vas être redirigé·e vers la page de paiement sécurisée (Stripe).'
+      : approval ? "L'organisateur reçoit ta demande et te répond dans l'appli."
+      : isFull(ev) ? "La sortie est complète : tu passes automatiquement si une place se libère." : 'Ta place est réservée tout de suite, et elle apparaît aussi dans l’appli.';
+    return `<div class="confirm"><p><b>${esc(label)} ?</b> ${esc(msg)}</p><div class="row"><button class="btn btn-ghost" data-act="keep">Annuler</button><button class="btn btn-primary" data-act="join-ok">Confirmer</button></div></div>`;
+  }
+  return `<button class="btn btn-primary btn-block" data-act="join">${esc(label)}</button>`;
+}
+
+function renderSheet() {
+  const ev = findEvent(openId); if (!ev) { closeSheet(); return; }
+  const facts = [
+    ['ph-calendar-blank', `<b>${esc(whenText(ev, true))}</b>`],
+    ['ph-map-pin', esc([ev.venue_name, ev.city].filter(Boolean).join(' · ') || 'Lieu à confirmer') + (myStatus(ev) ? '' : '<br><small style="color:var(--ink-3)">L’adresse exacte est donnée dans l’appli une fois inscrit·e.</small>')],
+    ['ph-users-three', `${confirmedCount(ev)} participant${confirmedCount(ev) > 1 ? 's' : ''}${ev.max_attendees ? ` sur ${ev.max_attendees} places` : ''}${isFull(ev) ? ' · complet' : ''}`],
+    ev.access_type === 'approval' && ['ph-hand-waving', "Sur demande : l'organisateur accepte les participants"],
+    (ev.min_age || ev.max_age) && ['ph-identification-badge', ev.min_age && ev.max_age ? `${ev.min_age}–${ev.max_age} ans` : ev.min_age ? `${ev.min_age} ans et +` : `Jusqu'à ${ev.max_age} ans`],
+    ev.gender_restriction && ev.gender_restriction !== 'all' && ['ph-gender-intersex', 'Sortie réservée à une partie des membres'],
+  ].filter(Boolean);
+  const org = ev.organizer || {};
+  el('sheet-inner').innerHTML = `
+    <div class="sheet-img" style="background-image:url('${esc(ev.image || FALLBACK_IMG)}')"><button class="sheet-close" data-close aria-label="Fermer"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-body">
+      ${ev.category ? `<div class="card-when">${esc(ev.category)}</div>` : ''}
+      <h2 id="sheet-title">${esc(ev.title)}</h2>
+      <div class="facts">${facts.map(([i, t]) => `<div class="fact"><i class="ph ${i}"></i><div>${t}</div></div>`).join('')}</div>
+      ${ev.description ? `<p class="desc">${esc(ev.description)}</p>` : ''}
+      <div class="org"><img class="avatar" src="${esc((org.images && org.images[0]) || FALLBACK_AVATAR)}" alt=""><div><b>${esc(orgName(ev))}</b> ${org.is_verified ? '<i class="ph-fill ph-seal-check verified" title="Profil vérifié"></i>' : ''}<small>Organise cette sortie</small></div></div>
+      <div class="sheet-actions">
+        <button class="mini" type="button" data-act="share"><i class="ph ph-share-network"></i>Partager</button>
+        ${ev.starts_at ? '<button class="mini" type="button" data-act="ics"><i class="ph ph-calendar-plus"></i>Agenda</button>' : ''}
+        ${IS_MOBILE && !demoMode ? `<a class="mini" href="vibbes://sortie?id=${esc(ev.id)}"><i class="ph ph-device-mobile"></i>Ouvrir dans l'appli</a>` : ''}
+      </div>
+      ${myStatus(ev) && myStatus(ev) !== 'creator' ? '' : priceBox(ev)}
+      <div id="sheet-action">${actionHtml(ev)}</div>
+      <div class="app-hint"><i class="ph ph-device-mobile"></i>Discussion du groupe, billet et rappels : tout est dans l'appli VIBBES.</div>
+    </div>`;
+}
+
+el('sheet').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const ev = findEvent(openId); if (!ev) return;
+  const act = b.dataset.act;
+  if (act === 'share') { shareEvent(ev); return; }
+  if (act === 'ics') { downloadIcs(ev); return; }
+  if (act === 'join' || act === 'leave') { pending = act; renderSheet(); return; }
+  if (act === 'keep') { pending = null; renderSheet(); return; }
+  b.disabled = true; b.textContent = 'Un instant…';
+  try {
+    if (act === 'join-ok') await doJoin(ev);
+    if (act === 'leave-ok') await doLeave(ev);
+  } finally { pending = null; if (openId) renderSheet(); }
+});
+
+// ---------- Partager / ajouter à l'agenda ----------
+const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const shareLink = (ev) => `https://vibbes.fr/s?id=${ev.id}`;
+async function shareEvent(ev) {
+  const url = shareLink(ev);
+  const text = `${ev.title} · ${whenText(ev, true)}${ev.city ? ' · ' + ev.city : ''}`;
+  if (navigator.share) { try { await navigator.share({ title: ev.title, text, url }); } catch (e) { /* partage annulé */ } return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Lien de la sortie copié.'); }
+  catch (e) { toast('Copie impossible : ' + url, true); }
+}
+function downloadIcs(ev) {
+  const z = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const start = new Date(ev.starts_at);
+  const end = ev.ends_at ? new Date(ev.ends_at) : new Date(start.getTime() + 2 * 3600e3);
+  const clean = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/[,;]/g, (c) => '\\' + c).replace(/\r?\n/g, '\\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vibbes//Sorties//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${ev.id}@vibbes.fr`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(start)}`, `DTEND:${z(end)}`,
+    `SUMMARY:${clean(ev.title)}`, `LOCATION:${clean([ev.venue_name, ev.city].filter(Boolean).join(', '))}`,
+    `DESCRIPTION:${clean('Sortie Vibbes : ' + shareLink(ev))}`, `URL:${shareLink(ev)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  a.download = 'sortie-vibbes.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Ouvre le fichier pour l’ajouter à ton agenda.');
+}
+
+async function doJoin(ev) {
+  if (demoMode) return demoJoin(ev);
+  if (needsCheckout(ev)) {
+    const { data: { session } } = await sb.auth.getSession();
+    const back = location.origin + location.pathname;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-checkout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ kind: 'ticket', event_id: ev.id, success_url: `${back}?paiement=ok&sortie=${ev.id}`, cancel_url: `${back}?paiement=annule&sortie=${ev.id}` }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.url) { toast(json.error ? errText(json.error) : 'Le paiement n’a pas pu démarrer.', true); return; }
+      location.href = json.url;
+    } catch (err) { toast('Impossible de contacter le service de paiement.', true); }
+    return;
+  }
+  const { data, error } = await sb.from('event_participants')
+    .insert({ event_id: ev.id, user_id: me.id, status: ev.access_type === 'libre' ? 'confirmed' : 'pending' })
+    .select('status').single();
+  if (error) { toast(errText(error), true); return; }
+  toast(data?.status === 'waitlisted' ? "Sortie complète : tu es sur liste d'attente." : data?.status === 'pending' ? 'Demande envoyée à l’organisateur.' : 'C’est noté, tu y vas ! 🎉');
+  await loadAll(); renderAll();
+}
+
+async function doLeave(ev) {
+  if (demoMode) return demoLeave(ev);
+  const paid = money.get(ev.id);
+  if (paid && paid.payment_status) {
+    const { data, error } = await sb.rpc('cancel_participation', { p_event_id: ev.id, p_user_id: null });
+    if (error) { toast(errText(error), true); return; }
+    toast(data?.mode === 'authorization_released' ? "Annulé : l'argent bloqué est relâché sur ta carte."
+      : data?.refund_cents > 0 ? `Place annulée : tu seras remboursé·e de ${euros(data.refund_cents)} sous quelques jours.`
+      : "Place annulée. L'annulation est trop tardive pour un remboursement.");
+  } else {
+    const { error } = await sb.from('event_participants').delete().eq('event_id', ev.id).eq('user_id', me.id);
+    if (error) { toast(errText(error), true); return; }
+    toast('Ta place est annulée.');
+  }
+  await loadAll(); renderAll();
+}
+
+// ---------- Boutique (brouillon) ----------
+// Prix de l'app pour comparer : 1 Boost 2,99 €, 5 Boosts 9,99 € (2 € le Boost).
+const APP_UNIT_CENTS = 200;
+const PACKS = [
+  { n: 5, cents: 799 },
+  { n: 10, cents: 1299, best: true },
+  { n: 25, cents: 2499 },
+];
+function renderPacks() {
+  el('packs').innerHTML = PACKS.map((p) => {
+    const unit = p.cents / p.n;
+    const save = Math.round((1 - unit / APP_UNIT_CENTS) * 100);
+    return `<div class="pack${p.best ? ' best' : ''}">
+      ${p.best ? '<span class="tag">Le plus choisi</span>' : ''}
+      <div class="pack-count">${p.n}<small>Boosts</small></div>
+      <div class="pack-price">${euros(p.cents)}</div>
+      <div class="pack-unit">soit ${euros(Math.round(unit))} le Boost</div>
+      ${save > 0 ? `<span class="pack-save">−${save} % par rapport à l'appli</span>` : ''}
+      <button class="btn ${p.best ? 'btn-primary' : 'btn-dark'} btn-block" type="button" disabled title="Paiement pas encore branché">Bientôt disponible</button>
+    </div>`;
+  }).join('');
+}
+
+// ---------- Exemple sans compte (#exemple) ----------
+function demoQuote(ev) {
+  const ticket = ev.price_cents || 0; const fee = ticket ? Math.round(ticket * 0.05) + 30 : 0; const dep = ev.deposit_enabled ? (ev.deposit_cents || 0) : 0;
+  return { ticket_cents: ticket, service_fee_cents: fee, deposit_cents: dep, total_cents: ticket + fee + dep, free_cancel_hours: 24, requires_approval: ev.access_type === 'approval' };
+}
+function makeDemo() {
+  const at = (days, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const people = (n, extra = []) => [...Array.from({ length: n }, (_, i) => ({ user_id: 'p' + i, status: 'confirmed' })), ...extra];
+  const org = (name, img, v = true) => ({ name, organizer_name: name, images: [img], is_verified: v });
+  return [
+    { id: 'd1', title: 'Apéro coucher de soleil à la Capte', category: '🌅 Coucher de soleil', city: 'Hyères', venue_name: 'Plage de la Capte', starts_at: at(1, 19), ends_at: at(1, 22), price_cents: 0, access_type: 'libre', max_attendees: 20, image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=900', description: 'On se retrouve pour regarder le soleil se coucher, chacun ramène un truc à grignoter. Ambiance tranquille, nouvelles têtes bienvenues.', organizer: org('Léa', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=200'), event_participants: people(12) },
+    { id: 'd2', title: 'Soirée électro au Port', category: '🚀 Soirée & Club', city: 'Toulon', venue_name: 'Le Quai 14', starts_at: at(3, 23), ends_at: at(4, 4), price_cents: 1200, deposit_enabled: false, access_type: 'libre', max_attendees: 120, image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=900', description: 'DJ set jusqu’à 4 h, entrée avec ton billet Vibbes (QR code dans l’appli).', organizer: org('Quai 14 Club', 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=200'), event_participants: people(64) },
+    { id: 'd3', title: 'Run Club du dimanche', category: '⚽ Sport & Actif', city: 'Hyères', venue_name: 'Port Saint-Pierre', starts_at: at(5, 9, 30), ends_at: at(5, 11), price_cents: 0, deposit_enabled: true, deposit_cents: 300, access_type: 'libre', max_attendees: 30, image: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?q=80&w=900', description: '6 km à allure cool le long du port, puis café ensemble. Petite caution de 3 € rendue si tu viens (fini les inscrits fantômes !).', organizer: org('Run Club Hyères', 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?q=80&w=200'), event_participants: people(18) },
+    { id: 'd4', title: 'Dîner entre nouveaux arrivants', category: '🍕 Resto & Bar', city: 'Toulon', venue_name: 'Chez Marius', starts_at: at(2, 20), ends_at: at(2, 23), price_cents: 0, access_type: 'approval', max_attendees: 8, min_age: 25, max_age: 35, image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?q=80&w=900', description: 'Tu viens d’arriver dans le coin ? Une table de 8 pour faire connaissance. L’organisatrice valide les demandes pour garder un bon mélange.', organizer: org('Inès', 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=200', false), event_participants: people(5) },
+    { id: 'd5', title: 'Sortie paddle aux Salins', category: '⛵ Bateau & Mer', city: 'Hyères', venue_name: 'Les Salins', starts_at: at(6, 10), ends_at: at(6, 12, 30), price_cents: 1500, access_type: 'approval', max_attendees: 10, image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=900', description: 'Location du paddle comprise. Niveau débutant OK. L’argent est seulement bloqué jusqu’à ce que l’organisateur accepte ta demande.', organizer: org('Hyères Glisse', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200'), event_participants: people(10) },
+    { id: 'd6', title: 'Expo photo et verre au musée', category: '🎨 Art & Culture', city: 'Toulon', venue_name: 'Musée d’Art', starts_at: at(0, 18, 30), ends_at: at(0, 20, 30), price_cents: 0, access_type: 'libre', max_attendees: null, image: 'https://images.unsplash.com/photo-1531058020387-3be344556be6?q=80&w=900', description: 'Visite libre de l’expo puis un verre en terrasse juste à côté.', organizer: org('Hugo', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200'), event_participants: people(7, [{ user_id: 'demo-me', status: 'confirmed' }]) },
+  ];
+}
+function startDemo() {
+  demoMode = true; me = { id: 'demo-me', name: 'Camille', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200' };
+  events = makeDemo(); mine = events.filter((e) => myStatus(e)); money = new Map();
+  paintMe(); el('demo-banner').hidden = false; show('app'); renderAll(); openFromLink();
+}
+function demoJoin(ev) {
+  const status = ev.access_type === 'approval' ? 'pending' : isFull(ev) ? 'waitlisted' : 'confirmed';
+  ev.event_participants = [...(ev.event_participants || []), { user_id: me.id, status }];
+  if (needsCheckout(ev)) money.set(ev.id, { payment_status: status === 'pending' ? 'authorized' : 'succeeded' });
+  mine = events.filter((e) => myStatus(e));
+  toast(needsCheckout(ev) ? 'Exemple : ici, tu passerais par la page de paiement Stripe.' : status === 'pending' ? 'Demande envoyée à l’organisateur.' : 'C’est noté, tu y vas ! 🎉');
+  renderAll();
+}
+function demoLeave(ev) {
+  ev.event_participants = (ev.event_participants || []).filter((p) => p.user_id !== me.id);
+  money.delete(ev.id); mine = events.filter((e) => myStatus(e));
+  toast('Ta place est annulée.'); renderAll();
+}
+
+// ---------- Démarrage ----------
+// Retour de Google : la session arrive un peu après le chargement de la page.
+let starting = false;
+async function startOnce() { if (starting || me || demoMode) return; starting = true; try { await start(); } finally { starting = false; } }
+sb.auth.onAuthStateChange((evt) => { if (evt === 'SIGNED_IN') startOnce(); });
+if (location.hash === '#exemple') startDemo(); else startOnce();
+window.addEventListener('hashchange', () => { if (location.hash === '#exemple' && !demoMode) startDemo(); });
+</script>
+</body>
+</html>

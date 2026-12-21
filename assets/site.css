@@ -56,6 +56,11 @@ header{position:relative;z-index:3;display:flex;justify-content:space-between;al
 .lieu{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--peche);border:1.5px solid rgba(246,193,168,.35);border-radius:999px;padding:7px 14px}
 .lieu::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange);animation:pouls 2s ease-in-out infinite}
 @keyframes pouls{50%{opacity:.3}}
+.haut-droite{display:flex;align-items:center;gap:12px}
+.connexion{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;background:var(--creme);color:var(--nuit);font-size:14px;font-weight:700;text-decoration:none;transition:transform .2s ease,background .2s ease}
+.connexion svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.connexion:hover,.connexion:focus-visible{background:#fff;transform:translateY(-1px)}
+@media (max-width:520px){.lieu{display:none}}
 
 .scene{position:absolute;inset:0;z-index:1;pointer-events:none}
 .tel-h{position:absolute;width:clamp(150px,15vw,240px);will-change:transform}
@@ -91,6 +96,20 @@ button:hover{background:var(--orange-fonce);transform:translateY(-1px)}
 button:focus-visible{outline:2px solid var(--creme);outline-offset:3px}
 button[disabled]{opacity:.6;cursor:wait}
 .note{margin:0;font-size:13px;line-height:1.5;color:rgba(247,242,236,.55)}
+/* Compteur d'inscrits (affiché à partir de 200) et parrainage après l'inscription (2026-12-21) */
+.compteur{margin:-14px 0 22px;font-size:14px;font-weight:600;color:var(--peche);display:inline-flex;align-items:center;gap:8px}
+.compteur::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange);animation:pouls 2s ease-in-out infinite}
+.compteur[hidden],.parrain[hidden],form[hidden],.parrain-partage [hidden]{display:none}
+.parrain{width:100%;max-width:520px;text-align:left;background:rgba(27,17,19,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(247,242,236,.18);border-radius:22px;padding:22px}
+.parrain-titre{margin:0 0 6px;font-family:var(--titre);font-stretch:118%;font-weight:900;font-size:24px;line-height:1.1;color:var(--creme)}
+.parrain-texte{margin:0 0 16px;font-size:15.5px;line-height:1.5;color:rgba(247,242,236,.78)}
+.parrain-lien{display:flex;gap:8px}
+.parrain-lien input{flex:1 1 auto;height:50px;font-size:15px;padding:0 14px}
+.parrain-lien button{flex:0 0 auto;height:50px;padding:0 18px;font-size:15px}
+.parrain-partage{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.parrain-partage a,.parrain-partage button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(247,242,236,.22);background:transparent;color:var(--creme);font-weight:700;font-size:14.5px;text-decoration:none;cursor:pointer}
+.parrain-partage a:hover,.parrain-partage button:hover{border-color:var(--creme);background:transparent;transform:none}
+.parrain-partage svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .note a{color:inherit}
 .msg{margin:0;font-size:16px;font-weight:600;min-height:1.5em}
 .msg.ok{color:var(--peche)}

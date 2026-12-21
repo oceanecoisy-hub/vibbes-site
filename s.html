@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B1113">
+<title>Vibbes · Une sortie t'attend</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<!--
+  Lien de partage d'une sortie, envoyé par l'app : vibbes.fr/s?id=<id> (2026-12-21).
+  Sur téléphone : « Ouvrir dans l'appli » (vibbes://sortie?id=…, l'app l'ouvre dans Events) ou « Voir sur le site ».
+  Sur ordinateur : on part directement sur l'espace membre (/membre/?sortie=…).
+-->
+<style>
+:root{--nuit:#1B1113;--creme:#F7F2EC;--orange:#E2724F;--orange-fonce:#C45A38;--peche:#F6C1A8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--nuit);color:var(--creme);font-family:"DM Sans",-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100svh;display:grid;place-items:center;padding:28px;position:relative;overflow:hidden;isolation:isolate}
+.lumiere{position:absolute;inset:-20%;z-index:-1;background:radial-gradient(60% 55% at 50% 100%,rgba(226,114,79,.7),rgba(226,114,79,0) 70%),radial-gradient(45% 40% at 12% 8%,rgba(122,52,60,.7),rgba(122,52,60,0) 70%)}
+main{width:min(440px,100%);text-align:center}
+.logo{display:inline-flex;align-items:baseline;font-family:"Archivo","Arial Black",sans-serif;font-stretch:125%;font-weight:900;font-size:28px;text-decoration:none;color:inherit}
+.logo .o{color:var(--orange)}.logo .miroir{display:inline-block;transform:scaleX(-1);margin-right:-2px}
+h1{font-family:"Archivo","Arial Black",sans-serif;font-stretch:125%;font-weight:900;font-size:clamp(34px,9vw,48px);line-height:1;letter-spacing:-.02em;margin:30px 0 14px}
+h1 em{font-style:normal;color:var(--orange)}
+p{color:rgba(247,242,236,.75);font-size:17px;line-height:1.5;margin:0 0 28px}
+a.btn{display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;font-weight:700;font-size:17px;text-decoration:none;margin-top:12px}
+.plein{background:var(--orange);color:#fff}.plein:hover{background:var(--orange-fonce)}
+.vide{border:1.5px solid rgba(247,242,236,.3);color:var(--creme)}
+small{display:block;margin-top:22px;color:rgba(247,242,236,.5);font-size:13.5px}
+small a{color:var(--peche)}
+</style>
+</head>
+<body>
+<div class="lumiere" aria-hidden="true"></div>
+<main>
+  <a class="logo" href="/" aria-label="Vibbes">VI<span class="o miroir">B</span><span class="o">B</span>ES<span class="o">.</span></a>
+  <h1>Une sortie <em>t'attend.</em></h1>
+  <p>Quelqu'un t'a partagé une sortie Vibbes. Ouvre-la dans l'appli, ou regarde-la sur le site.</p>
+  <a class="btn plein" id="appli" href="vibbes://">Ouvrir dans l'appli</a>
+  <a class="btn vide" id="site" href="/membre/">Voir sur le site</a>
+  <small>Pas encore l'appli ? <a href="/#haut">Rejoins la liste d'attente</a></small>
+</main>
+<script>
+(function(){
+  var id = (new URLSearchParams(location.search).get('id') || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 64);
+  if (id) {
+    document.getElementById('appli').href = 'vibbes://sortie?id=' + id;
+    document.getElementById('site').href = '/membre/?sortie=' + id;
+  }
+  // Ordinateur : pas d'appli à ouvrir, on va directement sur l'espace membre.
+  var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  if (!mobile && id) location.replace('/membre/?sortie=' + id);
+})();
+</script>
+</body>
+</html>
