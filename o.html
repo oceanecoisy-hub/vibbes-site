@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B1113">
+<title>Ses sorties sur Vibbes</title>
+<meta name="description" content="Un organisateur t'invite à découvrir ses sorties sur Vibbes, l'appli pour se faire des amis et sortir près de chez toi.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vibbes">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Ses sorties sur Vibbes">
+<meta property="og:description" content="Un organisateur t'invite à découvrir ses sorties sur Vibbes, l'appli pour se faire des amis et sortir près de chez toi.">
+<meta property="og:image" content="https://vibbes.fr/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/fonts.css">
+<style>
+:root{--nuit:#1B1113;--creme:#F7F2EC;--orange:#E2724F;--orange-fonce:#C45A38;--peche:#F6C1A8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--nuit);color:var(--creme);font-family:"DM Sans",-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100svh;display:grid;place-items:center;padding:28px;position:relative;overflow:hidden;isolation:isolate}
+.lumiere{position:absolute;inset:-20%;z-index:-1;background:radial-gradient(60% 55% at 50% 100%,rgba(226,114,79,.7),rgba(226,114,79,0) 70%),radial-gradient(45% 40% at 12% 8%,rgba(122,52,60,.7),rgba(122,52,60,0) 70%)}
+main{width:min(440px,100%);text-align:center}
+.logo{display:inline-flex;align-items:baseline;font-family:"Archivo","Arial Black",sans-serif;font-stretch:125%;font-weight:900;font-size:28px;text-decoration:none;color:inherit}
+.logo .o{color:var(--orange)}.logo .miroir{display:inline-block;transform:scaleX(-1);margin-right:-2px}
+h1{font-family:"Archivo","Arial Black",sans-serif;font-stretch:125%;font-weight:900;font-size:clamp(34px,9vw,48px);line-height:1;letter-spacing:-.02em;margin:30px 0 14px}
+h1 em{font-style:normal;color:var(--orange)}
+p{color:rgba(247,242,236,.75);font-size:17px;line-height:1.5;margin:0 0 28px}
+a.btn{display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;font-weight:700;font-size:17px;text-decoration:none;margin-top:12px}
+.plein{background:var(--orange);color:#fff}.plein:hover{background:var(--orange-fonce)}
+small{display:block;margin-top:22px;color:rgba(247,242,236,.5);font-size:13.5px;line-height:1.5}
+small a{color:var(--peche)}
+</style>
+</head>
+<body>
+<div class="lumiere" aria-hidden="true"></div>
+<main>
+  <a class="logo" href="/" aria-label="Vibbes">VI<span class="o miroir">B</span><span class="o">B</span>ES<span class="o">.</span></a>
+  <h1>Ses sorties <em>t'attendent.</em></h1>
+  <p>Un organisateur Vibbes t'invite à découvrir ses sorties. Ouvre sa page dans l'appli pour le suivre et le rejoindre.</p>
+  <a class="btn plein" id="appli" href="vibbes://">Voir ses sorties dans l'appli</a>
+  <small>Pas encore l'appli ? Elle arrive bientôt : <a href="/">vibbes.fr</a></small>
+</main>
+<script src="/o.js"></script>
+</body>
+</html>
