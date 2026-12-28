@@ -51,13 +51,11 @@
     o2.observe(document.querySelector('.hero')); o2.observe(document.querySelector('.final'));
   }
 
-  // Boutons « Rejoindre » : on remonte au formulaire et on place le curseur dans l'e-mail
+  // Boutons « Télécharger » : on remonte aux boutons App Store et Google Play
   document.querySelectorAll('[data-inscription]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: calme ? 'auto' : 'smooth' });
-      var champ = document.getElementById('email');
-      if (champ && !document.getElementById('f').hidden) setTimeout(function () { champ.focus({ preventScroll: true }); }, calme ? 0 : 650);
     });
   });
 })();
