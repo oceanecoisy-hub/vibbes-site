@@ -184,6 +184,11 @@ footer a:hover,footer a:focus-visible{color:var(--creme)}
 .stores svg{width:22px;height:22px;fill:currentColor;flex:none}
 .stores small{display:block;font-size:12px;opacity:.75}
 .stores b{font-size:16px}
+.stores li{padding:0}.stores a,.dl a{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;color:inherit;text-decoration:none;border-radius:14px}
+.dl{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:8px 0 0;padding:0;list-style:none}
+.dl a{min-height:60px;padding:0 22px;background:var(--creme);color:var(--nuit);font-size:15px;line-height:1.15;text-align:left;transition:transform .2s ease,background .2s ease}
+.dl a:hover,.dl a:focus-visible{transform:translateY(-2px);background:#fff}
+.dl svg{width:24px;height:24px;fill:currentColor;flex:none}.dl small{display:block;font-size:12px;opacity:.7}.dl b{font-size:17px}
 
 /* ---------- Barre d'inscription ---------- */
 .barre{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 20px;border-radius:999px;background:rgba(27,17,19,.94);color:var(--creme);box-shadow:0 20px 50px -20px rgba(0,0,0,.6);transform:translate(-50%,140%);transition:transform .5s cubic-bezier(.2,.8,.2,1);width:max-content;max-width:calc(100% - 28px)}

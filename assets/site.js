@@ -4,11 +4,10 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 
-  // Boutons d'inscription : remonter au formulaire et placer le curseur dans l'e-mail
+  // Boutons « Télécharger » : remonter aux boutons App Store et Google Play
   document.querySelectorAll('[data-inscription]').forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
     document.getElementById('haut').scrollIntoView({behavior: calme ? 'auto' : 'smooth'});
-    setTimeout(() => document.getElementById('email').focus({preventScroll: true}), calme ? 0 : 700);
   }));
 
   // Barre d'inscription : visible une fois le haut de page passé, cachée sur l'appel final
@@ -90,7 +89,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       // Une fois révélé, le titre redevient un texte normal (il se remet en page si l'écran change de taille)
       gsap.from('.ligne-m > span', {yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: .1, delay: .25,
         onComplete: () => { titre.innerHTML = titreOriginal; }});
-      gsap.from(['.chapo', '#f'], {y: 24, opacity: 0, duration: 1, ease: 'power3.out', stagger: .1, delay: .7, clearProps: 'transform,opacity'});
+      gsap.from(['.chapo', '.dl'], {y: 24, opacity: 0, duration: 1, ease: 'power3.out', stagger: .1, delay: .7, clearProps: 'transform,opacity'});
     });
 
     // Arrivée des téléphones (sur une couche à part, nettoyée à la fin)
